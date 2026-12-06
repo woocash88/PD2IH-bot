@@ -8,7 +8,7 @@ const {
 
 const {
   TIPPLY_LAST_URL = '', DONATIONS_LIMIT = '', DONATIONS_SKIP_EXISTING = '',
-  DONATIONS_FRIEND_ROLE_ID = '', DONATIONS_THUMBNAIL_URL = '',
+  DONATIONS_FRIEND_ROLE_ID = '', DONATIONS_THUMBNAIL_URL = '', DONATIONS_IMAGE_URL = '',
 } = process.env;
 
 const TIPPLY_PAGE = 'https://tipply.pl/@pd2ih';
@@ -20,6 +20,7 @@ const REFRESH_MS = 60 * 60 * 1000;
 const FIRST_REFRESH_MS = 30000;
 const NAME_MAX = 32;
 const ICON = 'pd2ih_32x32.png';
+const IMAGE = 'donate.png'; // grafika na dole embeda: plik w katalogu bota (obok pd2ih_32x32.png)
 
 // URL zawiera sekretne ID widżetu, więc nigdzie go nie wypisujemy
 let tipplyUrl = null;
@@ -204,6 +205,8 @@ function buildDescription(top) {
 }
 
 const hasIcon = fs.existsSync(path.join(__dirname, ICON));
+const imageUrlOverride = /^https:\/\//.test(DONATIONS_IMAGE_URL) ? DONATIONS_IMAGE_URL : null;
+const hasImage = !imageUrlOverride && fs.existsSync(path.join(__dirname, IMAGE));
 
 function buildMessage(description) {
   const embed = new EmbedBuilder()
@@ -211,6 +214,8 @@ function buildMessage(description) {
     .setDescription(description)
     .setColor(0xE00000);
   if (/^https:\/\//.test(DONATIONS_THUMBNAIL_URL)) embed.setThumbnail(DONATIONS_THUMBNAIL_URL);
+  if (imageUrlOverride) embed.setImage(imageUrlOverride);
+  else if (hasImage) embed.setImage(`attachment://${IMAGE}`);
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setLabel('LINK DO STRONY').setStyle(ButtonStyle.Link).setURL(TIPPLY_PAGE)
   );
@@ -294,8 +299,9 @@ async function handleCommand(interaction, logEvent = () => {}) {
 
   const added = await syncDonations();
   const description = buildDescription(getTop10());
-  const iconPath = path.join(__dirname, ICON);
-  const files = hasIcon ? [new AttachmentBuilder(iconPath, { name: ICON })] : [];
+  const files = [];
+  if (hasIcon) files.push(new AttachmentBuilder(path.join(__dirname, ICON), { name: ICON }));
+  if (hasImage) files.push(new AttachmentBuilder(path.join(__dirname, IMAGE), { name: IMAGE }));
 
   let sent;
   try {

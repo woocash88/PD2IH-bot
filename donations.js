@@ -12,7 +12,7 @@ const {
 } = process.env;
 
 const TIPPLY_PAGE = 'https://tipply.pl/@pd2ih';
-const LIMIT = Math.min(Math.max(parseInt(DONATIONS_LIMIT, 10) || 100, 1), 1000);
+const LIMIT = Math.min(Math.max(parseInt(DONATIONS_LIMIT, 20) || 100, 1), 1000);
 const SKIP_EXISTING = DONATIONS_SKIP_EXISTING === '1';
 const FETCH_TIMEOUT_MS = 10000;
 const REFRESH_MS = 60 * 60 * 1000;

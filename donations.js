@@ -34,9 +34,15 @@ const BASELINE = [
   ['Maruda', 35000],
   ['Legenda', 25000],
   ['Ciptok', 20000],
+  ['telefraudzik', 20000],
   ['Podjadek', 19269],
   ['Leon Zawodowiec', 17900],
   ['Zuzix', 15000],
+  ['Szajtek', 14000],
+  ['rak', 10000],
+  ['fuglus', 5000],
+  ['ybrish', 5000],
+  ['Chomik', 1500],
 ];
 
 const cleanNick = (s) => String(s).normalize('NFC').replace(/\s+/g, ' ').trim();

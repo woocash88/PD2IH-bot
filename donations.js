@@ -188,7 +188,7 @@ function safeName(s) {
 
 function buildDescription(top) {
   const role = /^\d{17,20}$/.test(DONATIONS_FRIEND_ROLE_ID) ? `<@&${DONATIONS_FRIEND_ROLE_ID}>` : '@Przyjaciel PD2IH';
-  const lines = top.length ? top.map(r => `• ${safeName(r.name)} - ${formatAmount(r.amount)}`) : ['*Brak wpłat*'];
+  const lines = top.length ? top.map((r, i) => `${i + 1}. ${safeName(r.name)} - ${formatAmount(r.amount)}`) : ['*Brak wpłat*'];
   return [
     '✅ Blik, SMS i przelewy ->',
     TIPPLY_PAGE,

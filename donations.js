@@ -12,7 +12,8 @@ const {
 } = process.env;
 
 const TIPPLY_PAGE = 'https://tipply.pl/@pd2ih';
-const LIMIT = Math.min(Math.max(parseInt(DONATIONS_LIMIT, 20) || 100, 1), 1000);
+const LIMIT = Math.min(Math.max(parseInt(DONATIONS_LIMIT, 10) || 100, 1), 1000);
+const TOP_N = 20; // liczba pozycji w rankingu
 const SKIP_EXISTING = DONATIONS_SKIP_EXISTING === '1';
 const FETCH_TIMEOUT_MS = 10000;
 const REFRESH_MS = 60 * 60 * 1000;
@@ -87,7 +88,7 @@ if (enabled) {
 
 const command = new SlashCommandBuilder()
   .setName('dotacje')
-  .setDescription('Wysyła ranking TOP 10 darczyńców (odświeżany co godzinę)')
+  .setDescription(`Wysyła ranking TOP ${TOP_N} darczyńców (odświeżany co godzinę)`)
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .toJSON();
 
@@ -154,6 +155,7 @@ async function syncDonations() {
 
 // ── Ranking i embed ───────────────────────────────────────────────────────
 
+// Nazwa zostaje getTop10 (jest eksportowana), ale zwraca TOP_N pozycji
 function getTop10() {
   return db.prepare(`
     WITH totals AS (
@@ -167,19 +169,20 @@ function getTop10() {
       COALESCE(b.name, (SELECT d.nickname FROM donations d WHERE d.key = t.key ORDER BY d.created_at DESC, d.rowid DESC LIMIT 1)) AS name
     FROM totals t LEFT JOIN donor_baseline b ON b.key = t.key
     ORDER BY t.amount DESC, name COLLATE NOCASE ASC
-    LIMIT 10
-  `).all();
+    LIMIT ?
+  `).all(TOP_N);
 }
 
 const formatAmount = (grosze) => `${+(grosze / 100).toFixed(2)}zł`;
 
 // Nicki z Tipply są niezaufane: jedna linia, max 32 znaki, bez markdownu, linków i wzmianek
+// \u200b to niewidoczna spacja (zero-width space), która rozbija wzmianki typu @everyone, <@id>, <#id>
 function safeName(s) {
   const short = Array.from(cleanNick(s)).slice(0, NAME_MAX).join('');
   const escaped = escapeMarkdown(short)
     .replace(/[[\]]/g, '\\$&')
-    .replace(/@/g, '@​')
-    .replace(/<([@#])/g, '<​$1');
+    .replace(/@/g, '@\u200b')
+    .replace(/<([@#])/g, '<\u200b$1');
   return escaped || '?';
 }
 
@@ -196,7 +199,7 @@ function buildDescription(top) {
     '🏆 **Leaderboard** 🏆',
     ...lines,
     '──────────────────────',
-    'Wymienione jest tylko TOP 10 wpłat, dziękujemy :)',
+    `Wymienione jest tylko TOP ${TOP_N} wpłat, dziękujemy :)`,
   ].join('\n');
 }
 
